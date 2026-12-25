@@ -94,6 +94,8 @@ export interface CreateCheckoutSessionResponseData {
   transaction_type: string | null;
   three_d_secure: any | null;
   is_subscription: boolean;
+  /** True when this is the open session already held by the reference_id (HTTP 200). */
+  reused?: boolean;
 }
 
 /**
@@ -165,6 +167,12 @@ export class CheckoutSessionsResource {
    * payment URLs for processing the payment.
    * 
    * Requires Client-Id header to be set in the configuration.
+   *
+   * Pass a stable `reference_id` (one per invoice) to make retries safe: repeating it with the
+   * same amount, currency, email, lines and delivery details returns the open session
+   * (`reused: true`). Otherwise the API answers 409: `reference_id_conflict`,
+   * `reference_id_already_paid`, `reference_id_in_use` or `reference_id_in_progress`
+   * (retry shortly). Cancelled and expired sessions free the reference.
    * 
    * @param data - Order data for the checkout session (same as order creation)
    * @returns The created checkout session with payment URLs and fee breakdown

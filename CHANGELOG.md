@@ -5,6 +5,15 @@ All notable changes to the Inkress Admin SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-28
+
+### Changed
+
+- **Fee types match the API (INK-2154).** New `FeePricing` types and an optional `pricing` block on
+  fee quotes, orders and checkout sessions. `MerchantFeesParams` takes `billing_plan_id` and the
+  sale source. `PublicMerchantFees.merchant`, `pre_tax_fee_total` and `post_tax_fee_total` are now
+  optional and deprecated: the API does not return them.
+
 ## [1.4.0] - 2026-11-14
 
 Test transactions on a live account (INK-1579, INK-1591). A test runs the full payment flow and

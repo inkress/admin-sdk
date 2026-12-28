@@ -549,6 +549,8 @@ export interface Order {
   billing_subscription?: Subscription;
   merchant?: Merchant;
   organisation?: Organisation;
+  /** Live-pricing fee breakdown; absent otherwise. */
+  pricing?: FeePricing;
 }
 
 /**
@@ -1561,31 +1563,84 @@ export interface APIToken {
   updated_at: string;
 }
 
+/** Who pays a fee line. */
+export type FeePayer = 'customer' | 'merchant';
+
+/** One fee of a live-priced sale. Amounts are decimal strings. */
+export interface FeePricingLine {
+  label: string;
+  party: 'inkress' | 'organisation' | 'partner' | 'processor';
+  payer: FeePayer;
+  amount: string;
+  percent?: string | null;
+  flat_amount?: string | null;
+  flat_currency?: string | null;
+}
+
+/** A card-dependent fee that may be added at the card step. */
+export interface ConditionalFee {
+  label: string;
+  [key: string]: unknown;
+}
+
+/**
+ * The fee breakdown from Inkress pricing. Present only for merchants on live pricing; otherwise
+ * read the flat fee fields.
+ */
+export interface FeePricing {
+  mode: 'live' | 'shadow';
+  customer_total: string;
+  merchant_net: string;
+  /** Sum of the lines the customer pays. */
+  customer_fees: string;
+  /** Sum of the lines the merchant pays. */
+  merchant_fees: string;
+  by_party: Partial<Record<FeePricingLine['party'], string>>;
+  fees: FeePricingLine[];
+  conditional_fees: ConditionalFee[];
+}
+
 // Public merchant data types (for public endpoints)
 export interface PublicMerchantFees {
-  // Structure would depend on actual API response
-  /** New detailed fee breakdown (Oct 2, 2025) */
   sub_total: number;
   discount_total: number;
-  discount_code?: string;
+  discount_code?: string | null;
+  discount?: number;
   shipping_total: number;
-  pre_tax_fee_total: number;
+  shipping_fee?: number;
   tax_total: number;
-  post_tax_fee_total: number;
-  
+  tax?: number;
+  before_tax_fee_total?: number;
+  after_tax_fee_total?: number;
+
   /** Party totals */
   customer_total: number;
   platform_total: number;
   provider_total: number;
   merchant_total: number;
-  
-  /** Legacy fields for compatibility */
+
+  /** Same values under their older names */
   total: number;
+  transaction_total?: number;
   provider_fee: number;
   platform_fee: number;
-  
-  /** Merchant information */
-  merchant: {
+
+  /** Legacy fee ids and mappings; empty on live pricing. */
+  fee_ids?: number[];
+  fee_mappings?: Array<Record<string, unknown>>;
+
+  /** Currency code */
+  currency: string;
+
+  /** Inkress pricing breakdown, when the merchant is priced by it. */
+  pricing?: FeePricing;
+
+  /** @deprecated Not returned by the API. */
+  pre_tax_fee_total?: number;
+  /** @deprecated Not returned by the API. */
+  post_tax_fee_total?: number;
+  /** @deprecated Not returned by the API. */
+  merchant?: {
     username: string;
     name: string;
     email: string;
@@ -1593,9 +1648,6 @@ export interface PublicMerchantFees {
     logo?: string;
     theme_colour?: string;
   };
-  
-  /** Currency code */
-  currency: string;
 }
 
 export interface PublicMerchantProducts {

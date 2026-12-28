@@ -66,6 +66,15 @@ export interface MerchantFeesParams {
   /** Optional discount code to include in the quote. Invalid codes are ignored here
    * (discount_total stays 0); use getDiscount() to surface a rejection reason. */
   discount_code?: string;
+
+  /** Quote with this billing plan's pricing */
+  billing_plan_id?: string;
+
+  /** What is being sold, so pricing rules for that source apply */
+  payment_link_id?: string | number;
+  booking_id?: string | number;
+  cart_id?: string | number;
+  kind?: string;
 }
 
 export interface DiscountQuoteParams {

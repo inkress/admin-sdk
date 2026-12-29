@@ -549,8 +549,8 @@ export interface Order {
   billing_subscription?: Subscription;
   merchant?: Merchant;
   organisation?: Organisation;
-  /** Live-pricing fee breakdown; absent otherwise. */
-  pricing?: FeePricing;
+  /** Live-pricing fee breakdown; absent otherwise. Full for merchant and staff callers. */
+  pricing?: FeePricing | BuyerFeePricing;
 }
 
 /**
@@ -739,6 +739,8 @@ export interface CreateOrderData {
  * Returns formatted order with all associations
  */
 export interface CreateOrderResponseData {
+  /** Live-pricing fee breakdown (always the buyer view here); absent otherwise. */
+  pricing?: BuyerFeePricing;
   /** `true` for a test: the card was checked and not charged; never in balances, payouts or totals. */
   test?: boolean;
   /** Order identification */
@@ -1566,38 +1568,75 @@ export interface APIToken {
 /** Who pays a fee line. */
 export type FeePayer = 'customer' | 'merchant';
 
-/** One fee of a live-priced sale. Amounts are decimal strings. */
-export interface FeePricingLine {
+/** A customer-paid fee line as a buyer sees it. Amounts are decimal strings. */
+export interface BuyerFeePricingLine {
   label: string;
-  party: 'inkress' | 'organisation' | 'partner' | 'processor';
-  payer: FeePayer;
   amount: string;
   percent?: string | null;
   flat_amount?: string | null;
   flat_currency?: string | null;
 }
 
-/** A card-dependent fee that may be added at the card step. */
-export interface ConditionalFee {
+/** When a card-dependent fee applies. */
+export interface ConditionalFeeConditions {
+  card_country?: 'foreign' | 'domestic' | string[];
+  card_entry_mode?: string[];
+}
+
+/** A customer-paid fee that may be added at the card step, as a buyer sees it. */
+export interface BuyerConditionalFee {
   label: string;
-  [key: string]: unknown;
+  percent?: string | null;
+  flat_amount?: string | null;
+  flat_currency?: string | null;
+  conditions: ConditionalFeeConditions;
+  /** Display text, e.g. "Foreign card fee: 1.5%". */
+  text: string;
 }
 
 /**
- * The fee breakdown from Inkress pricing. Present only for merchants on live pricing; otherwise
- * read the flat fee fields.
+ * The buyer view of the Inkress pricing breakdown: what shoppers and public callers get. Only
+ * customer-paid lines, no merchant net and no party split. Present only for merchants on live
+ * pricing; otherwise read the flat fee fields.
  */
-export interface FeePricing {
+export interface BuyerFeePricing {
   mode: 'live' | 'shadow';
   customer_total: string;
-  merchant_net: string;
   /** Sum of the lines the customer pays. */
   customer_fees: string;
+  fees: BuyerFeePricingLine[];
+  conditional_fees: BuyerConditionalFee[];
+}
+
+/** One fee of a live-priced sale in the full block. */
+export interface FeePricingLine extends BuyerFeePricingLine {
+  party: 'inkress' | 'organisation' | 'partner' | 'processor';
+  payer: FeePayer;
+}
+
+/** A card-dependent fee in the full block. */
+export interface ConditionalFee extends BuyerConditionalFee {
+  pricing_fee_id: number;
+  party: FeePricingLine['party'];
+  payer: FeePayer;
+}
+
+/**
+ * The full Inkress pricing breakdown: a signed-in merchant user, a secret key acting for the
+ * merchant, or platform staff. Everyone else gets {@link BuyerFeePricing}.
+ */
+export interface FeePricing extends BuyerFeePricing {
+  merchant_net: string;
   /** Sum of the lines the merchant pays. */
   merchant_fees: string;
   by_party: Partial<Record<FeePricingLine['party'], string>>;
   fees: FeePricingLine[];
   conditional_fees: ConditionalFee[];
+}
+
+/** True when the API answered with the full block rather than the buyer view. */
+export function isFullFeePricing(pricing: FeePricing | BuyerFeePricing): pricing is FeePricing {
+  return 'merchant_net' in pricing;
 }
 
 // Public merchant data types (for public endpoints)
@@ -1633,7 +1672,7 @@ export interface PublicMerchantFees {
   currency: string;
 
   /** Inkress pricing breakdown, when the merchant is priced by it. */
-  pricing?: FeePricing;
+  pricing?: FeePricing | BuyerFeePricing;
 
   /** @deprecated Not returned by the API. */
   pre_tax_fee_total?: number;

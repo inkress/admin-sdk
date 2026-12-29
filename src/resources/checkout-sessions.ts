@@ -2,7 +2,7 @@ import { HttpClient } from '../client';
 import {
   ApiResponse,
   CreateOrderData,
-  FeePricing,
+  BuyerFeePricing,
 } from '../types';
 
 // ============================================================================
@@ -97,8 +97,8 @@ export interface CreateCheckoutSessionResponseData {
   is_subscription: boolean;
   /** True when this is the open session already held by the reference_id (HTTP 200). */
   reused?: boolean;
-  /** Live-pricing fee breakdown; absent otherwise. */
-  pricing?: FeePricing;
+  /** Live-pricing fee breakdown (sessions always answer with the buyer view); absent otherwise. */
+  pricing?: BuyerFeePricing;
 }
 
 /**
@@ -143,8 +143,8 @@ export interface CheckoutSession {
   created_at: string;
   completed_at: string | null;
   payment_initiated_at: string | null;
-  /** Live-pricing fee breakdown; absent otherwise. */
-  pricing?: FeePricing;
+  /** Live-pricing fee breakdown (sessions always answer with the buyer view); absent otherwise. */
+  pricing?: BuyerFeePricing;
 }
 
 /**

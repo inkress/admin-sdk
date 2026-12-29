@@ -2,6 +2,8 @@ import { HttpClient } from '../client';
 import {
   Product,
   PublicMerchantFees,
+  FeePricing,
+  BuyerFeePricing,
   ApiResponse,
   BaseFilterParams,
   PublicMerchant,
@@ -122,6 +124,8 @@ export interface DiscountQuoteResult {
   tax_total?: number;
   total?: number;
   currency?: string;
+  /** Inkress pricing breakdown; full for the merchant's secret key or user, else the buyer view. */
+  pricing?: FeePricing | BuyerFeePricing;
 }
 
 export class PublicResource {
